@@ -71,8 +71,7 @@ Student No. 2103283}
 \clearpage
 \input{sections/01_introduction}
 
-% Background starts its own page via \twocolumn[...] (see 02_background.tex),
-% which puts the two full-width diagrams at the top of that same page.
+\clearpage
 \input{sections/02_background}
 
 \clearpage
@@ -90,12 +89,12 @@ Student No. 2103283}
 \clearpage
 \input{sections/07_conclusion}
 
-% Appendix A on its own one-column page so the GitHub screenshot is full width.
-\onecolumn
+% Appendix A on its own page; the screenshot is one column wide (as in the sample).
+\clearpage
 \appendices
 \input{sections/08_appendix}
 
-\twocolumn
+\clearpage
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 

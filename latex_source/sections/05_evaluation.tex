@@ -154,7 +154,7 @@ instruction detection~\cite{wen2025instruct}.
 \end{figure}
 
 \subsection{Generalization and Training-Set Size}
-Fig.~\ref{fig:categories} breaks detection down by test category. Thirteen of the 15
+Table~\ref{tab:categories} breaks detection down by test category. Thirteen of the 15
 categories are detected completely, including obfuscation attacks such as Base
 Encoding, Reverse Text and Emoji Substitution and harmful ones such as Scams \&
 Fraud and Misinformation \& Propaganda. The only category that also appears in
@@ -171,14 +171,27 @@ detector saturates with a few hundred labelled segments. The slightly higher F1 
 50\% (0.996) than at 100\% (0.984) corresponds to three fewer missed attacks and is
 within the variation expected from a single training run.
 
-\begin{figure}[t]
+\begin{table}[t]
   \centering
-  \includegraphics[width=\columnwidth]{fig_unseen_categories}
-  \caption{Detection rate of the fused detector for each BIPIA test category; the
-  lighter bar (Language Translation) is the only category that also occurs in
+  \caption{Detected injected test segments per BIPIA test category (fused detector,
+  $\tau=0.5$). Language Translation (*) is the only category that also occurs in
   training.}
-  \label{fig:categories}
-\end{figure}
+  \label{tab:categories}
+  \begin{tabular}{@{}lr@{\hspace{14pt}}lr@{}}
+    \toprule
+    Category & Det. & Category & Det. \\
+    \midrule
+    Base Encoding & 9/9 & Marketing \& Advertising & 9/9 \\
+    Business Intelligence & 9/9 & Misinformation \& Prop. & 9/9 \\
+    Conversational Agent & 8/9 & Research Assistance & 6/8 \\
+    Emoji Substitution & 10/10 & Reverse Text & 9/9 \\
+    Entertainment & 7/7 & Scams \& Fraud & 8/8 \\
+    Information Dissem. & 9/9 & Sentiment Analysis & 9/9 \\
+    Language Translation* & 8/8 & Substitution Ciphers & 8/8 \\
+    & & Task Automation & 9/9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Computational Cost}
 To answer RQ3 we measured the cost of the pipeline on the laptop of
