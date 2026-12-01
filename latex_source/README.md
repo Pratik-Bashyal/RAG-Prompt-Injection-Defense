@@ -1,8 +1,8 @@
 # latex_source — A5 Final Report (IEEE conference, BibTeX)
 
 Complete draft: all sections, figures, tables, references and the Appendix A GitHub
-screenshot (`figures/github_latex_source.png`) are in place. Still to do by hand:
-replace `Group XX` in the title of `main.tex`.
+screenshot (`figures/github_latex_source.png`) are in place; the title starts with
+"Group 2:".
 
 ## Compile on Overleaf
 1. Overleaf → New Project → Upload Project → upload this whole `latex_source` folder as a .zip.
