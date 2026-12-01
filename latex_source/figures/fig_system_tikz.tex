@@ -1,0 +1,40 @@
+% Fig. 1 -- system architecture, drawn in TikZ (fits one IEEE column, 10 pt text).
+% Untrusted source and user query -> retriever -> defense module
+% (load, split, LLM features, MLP detector, keep/remove, reconstruct)
+% -> generator LLM -> safe answer.
+\begin{tikzpicture}
+  % RAG inputs
+  \node[ipibox=ipigrey, minimum width=3.6cm] (src) at (-2.15,0) {Untrusted source};
+  \node[ipibox=ipinavy, minimum width=3.6cm] (qry) at (2.15,0) {User query};
+  \node[ipibox=ipinavy, minimum width=3.2cm] (ret) at (-0.35,-1.25) {Retriever};
+
+  % defense module: six stages
+  \node[ipibox=ipiblue,   minimum width=6.3cm] (load)  at (-0.35,-2.55) {Load (file\_loader.py)};
+  \node[ipibox=ipigreen,  minimum width=6.3cm] (split) at (-0.35,-3.35) {Split (segment.py)};
+  \node[ipibox=ipiorange, minimum width=6.3cm] (feat)  at (-0.35,-4.15) {LLM features (features.py)};
+  \node[ipibox=ipipurple, minimum width=6.3cm] (mlp)   at (-0.35,-4.95) {MLP detector};
+  \node[ipibox=ipired,    minimum width=6.3cm] (keep)  at (-0.35,-5.75) {Keep / remove (pipeline.py)};
+  \node[ipibox=ipiblue,   minimum width=6.3cm] (rec)   at (-0.35,-6.55) {Reconstruct (pipeline.py)};
+  \node[rotate=90, text=ipiblue, font=\normalsize\bfseries] (lab) at (3.35,-4.55)
+       {Defense module (ours)};
+  \begin{scope}[on background layer]
+    \node[draw=ipiblue, dashed, line width=0.8pt, rounded corners=4pt, fill=ipipale,
+          inner xsep=7pt, inner ysep=7pt, fit=(load)(rec)(lab)] {};
+  \end{scope}
+
+  % generation
+  \node[ipibox=ipinavy,  minimum width=3.2cm] (gen) at (-0.35,-7.95) {Generator LLM};
+  \node[ipibox=ipigreen, minimum width=3.2cm] (ans) at (-0.35,-9.05) {Safe answer};
+
+  % arrows
+  \draw[ipiarrow] (src.south) -- ([xshift=-6mm]ret.north);
+  \draw[ipiarrow] (qry.south) -- ([xshift=6mm]ret.north);
+  \draw[ipiarrow] (ret.south)   -- (load.north);
+  \draw[ipiarrow] (load.south)  -- (split.north);
+  \draw[ipiarrow] (split.south) -- (feat.north);
+  \draw[ipiarrow] (feat.south)  -- (mlp.north);
+  \draw[ipiarrow] (mlp.south)   -- (keep.north);
+  \draw[ipiarrow] (keep.south)  -- (rec.north);
+  \draw[ipiarrow] (rec.south)   -- (gen.north);
+  \draw[ipiarrow] (gen.south)   -- (ans.north);
+\end{tikzpicture}

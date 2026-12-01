@@ -1,0 +1,30 @@
+% Fig. 2 -- detector architecture, drawn in TikZ (fits one IEEE column, 10 pt text).
+% Segment + "Sure" -> Llama-3.2-1B -> forward pass (hidden state) and backward pass
+% (attention gradients) -> hidden and gradient branches -> concat + MLP -> P(injected).
+\begin{tikzpicture}
+  \node[ipibox=ipinavy, minimum width=5.4cm] (seg) at (0,0) {Segment + forced reply ``Sure''};
+  \node[ipibox=ipiblue,  minimum width=7.4cm] (llm) at (0,-1.15) {Llama-3.2-1B-Instruct (GPU)};
+
+  \node[ipibox=ipigreen,  minimum width=3.6cm, minimum height=1.45cm] (fwd) at (-1.9,-2.8)
+       {Forward pass\\hidden state\\layer 8: 2,048};
+  \node[ipibox=ipiorange, minimum width=3.6cm, minimum height=1.45cm] (bwd) at (1.9,-2.8)
+       {Backward pass\\$q,k,v,o$ gradients\\layer 7: 40,960};
+
+  \node[ipibox=ipigreen,  minimum width=3.6cm, minimum height=1.05cm] (hb) at (-1.9,-4.5)
+       {Hidden branch\\BatchNorm};
+  \node[ipibox=ipiorange, minimum width=3.6cm, minimum height=1.05cm] (gb) at (1.9,-4.5)
+       {Gradient branch\\$\rightarrow$ 4,096, ReLU, BN};
+
+  \node[ipibox=ipipurple, minimum width=7.4cm, minimum height=1.05cm] (mlp) at (0,-6.05)
+       {Concat 6,144 $\rightarrow$ MLP\\1024--256--64--16--2};
+  \node[text=ipired, font=\normalsize\bfseries] (p) at (0,-7.15) {$P$(injected)};
+
+  \draw[ipiarrow] (seg.south) -- (llm.north);
+  \draw[ipiarrow] ([xshift=-1.9cm]llm.south) -- (fwd.north);
+  \draw[ipiarrow] ([xshift=1.9cm]llm.south)  -- (bwd.north);
+  \draw[ipiarrow] (fwd.south) -- (hb.north);
+  \draw[ipiarrow] (bwd.south) -- (gb.north);
+  \draw[ipiarrow] (hb.south)  -- ([xshift=-1.9cm]mlp.north);
+  \draw[ipiarrow] (gb.south)  -- ([xshift=1.9cm]mlp.north);
+  \draw[ipiarrow] (mlp.south) -- (p.north);
+\end{tikzpicture}

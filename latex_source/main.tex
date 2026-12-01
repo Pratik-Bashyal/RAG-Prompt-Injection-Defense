@@ -22,6 +22,25 @@
 
 \graphicspath{{figures/}}
 
+% Fig. 1 and Fig. 2 are drawn natively in LaTeX with TikZ (boxes and arrows),
+% in the report font at 10 pt; colours match the slides and plots.
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,fit,backgrounds}
+\definecolor{ipinavy}{HTML}{1F2D3D}
+\definecolor{ipiblue}{HTML}{4C72B0}
+\definecolor{ipigreen}{HTML}{55A868}
+\definecolor{ipiorange}{HTML}{DD8452}
+\definecolor{ipired}{HTML}{C44E52}
+\definecolor{ipipurple}{HTML}{8172B3}
+\definecolor{ipigrey}{HTML}{8C8C8C}
+\definecolor{ipipale}{HTML}{EEF2F8}
+\definecolor{ipidark}{HTML}{333333}
+\tikzset{
+  ipibox/.style={rounded corners=3pt, fill=#1, text=white, align=center,
+                 minimum height=0.62cm, inner sep=2pt, font=\normalsize},
+  ipiarrow/.style={-{Stealth[length=2.2mm]}, line width=0.8pt, draw=ipidark},
+}
+
 % Allow up to three floats at the top of a column (Methodology has three tables)
 % and let floats use more of a page, so no page is left with a lone float.
 \setcounter{topnumber}{3}

@@ -1,12 +1,12 @@
 % BACKGROUND (A5: 1.5 pages, new page, several subsections, >= 2 figures,
 % no lists, architecture diagrams only). Target: about 950 words + 2 figure*.
-% Fig. 1 and Fig. 2 are single-column architecture diagrams drawn for one IEEE
-% column (scripts/fig_system_architecture_col.py, fig_detector_architecture_col.py).
+% Fig. 1 and Fig. 2 are single-column architecture diagrams drawn natively in
+% LaTeX with TikZ (figures/fig_system_tikz.tex, figures/fig_detector_tikz.tex).
 \section{Background}
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{fig_system_architecture_col}
+  \input{figures/fig_system_tikz}
   \caption{System architecture of a RAG pipeline protected by the proposed
   segment-level defense: the retrieved document is loaded, split into sentences,
   scored by the internal-state detector, and only the kept sentences are
@@ -16,7 +16,7 @@
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{fig_detector_architecture_col}
+  \input{figures/fig_detector_tikz}
   \caption{Detector architecture: the forward pass of Llama-3.2-1B-Instruct gives
   the layer-8 hidden state, the backward pass on the forced reply ``Sure'' gives
   pooled layer-7 attention gradients, and an MLP classifies the fused vector.}
@@ -110,3 +110,16 @@ that Punkt may treat as sentence ends. Our splitter therefore first cuts the tex
 at blank lines, so that headers, signatures and separately placed injections
 become their own segments, and then applies Punkt inside each paragraph with an
 extended list of abbreviations.
+
+\subsection{Detection Metrics}
+Because injected sentences are a minority of all sentences, accuracy alone is not
+informative: a detector that never flags anything would already be correct for
+most sentences. We therefore treat injected sentences as the positive class.
+Precision is the share of flagged sentences that are actually injected and
+measures how much benign content is removed by mistake; recall is the share of
+injected sentences that are flagged and measures how many attacks are stopped. The
+F1 score is their harmonic mean. The area under the ROC curve (AUC) summarizes how
+well the injection probability ranks injected above benign sentences over all
+possible thresholds. For a defense, precision and recall translate directly into
+utility and security: every false positive removes a useful sentence from the
+generator's context, and every false negative lets an instruction through.
