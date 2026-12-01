@@ -1,5 +1,7 @@
 % EVALUATION (A5: three pages, new page, multiple subsections, >= 6 graphs,
-% technical rationale, no lists). Ten matplotlib figures from scripts/.
+% technical rationale, no lists). Eight matplotlib figures from scripts/
+% (fig_dataset and fig_training_size were dropped to fit exactly three pages;
+% their numbers are in Table IV and in the text).
 \section{Evaluation}
 
 All results in this section are measured on the held-out test split, which the
@@ -9,7 +11,7 @@ occur in training. Unless stated otherwise, the fused detector with $\tau=0.5$ i
 used.
 
 \subsection{Experimental Data}
-Fig.~\ref{fig:dataset} shows the composition of both splits. The training split
+Table~\ref{tab:dataset} summarizes the composition of both splits. The training split
 has 1,879 segments in 300 documents, of which 264 (14.1\%) are injected; the test
 split has 934 segments in 150 documents, of which 130 (13.9\%) are injected and 103
 documents are attacked. Benign test segments come from 587 news sentences and 217
@@ -18,14 +20,6 @@ contain headers, greetings, short imperative lines such as calls to action, and
 signatures, all of which look more like instructions than news prose does.
 Injected segments are shorter than benign ones (12.2 versus 19.8 words on average
 in the test split), so the detector cannot rely on length alone to separate them.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics{fig_dataset}
-  \caption{Composition of the segment-level dataset: benign news, benign e-mail
-  and injected BIPIA segments in the training and test splits.}
-  \label{fig:dataset}
-\end{figure}
 
 \subsection{Segment-Level Detection}
 The confusion matrix in Fig.~\ref{fig:confusion} shows that the detector makes only
@@ -172,8 +166,8 @@ categories are not handled worse than the seen one. The two incomplete categorie
 Conversational Agent (8 of 9) and Research Assistance (6 of 8), consist of
 question-style instructions that resemble benign questions.
 
-Fig.~\ref{fig:training_size} reports F1 and recall when the classifier is trained on
-10\%, 25\%, 50\% and 100\% of the training documents. With 10\% (182 segments, 25
+We also retrained the classifier on 10\%, 25\%, 50\% and 100\% of the training
+documents, sampled by document so that no document is split. With 10\% (182 segments, 25
 injected) recall is already 0.946, but the classifier produces 25 false positives
 and F1 drops to 0.885. With 25\% (65 injected segments) F1 reaches 0.981, so the
 detector saturates with a few hundred labelled segments. The slightly higher F1 at
@@ -187,15 +181,6 @@ within the variation expected from a single training run.
   lighter bar (Language Translation) is the only category that also occurs in
   training.}
   \label{fig:categories}
-\end{figure}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics{fig_training_size}
-  \caption{F1 and recall on the test split when the classifier is trained on a
-  share of the training documents; labels give the number of injected training
-  segments.}
-  \label{fig:training_size}
 \end{figure}
 
 \subsection{Computational Cost}

@@ -1,29 +1,29 @@
 % BACKGROUND (A5: 1.5 pages, new page, several subsections, >= 2 figures,
 % no lists, architecture diagrams only). Target: about 950 words + 2 figure*.
-% figure* floats go to the top of the next page, so they are defined first.
-\section{Background}
-
-\begin{figure*}[t]
+% \twocolumn[...] starts a new page and places the two full-width diagrams at the
+% TOP OF THAT SAME PAGE (a normal figure* would be pushed to the next page and
+% leave a page of white space). Both diagrams have the same width, so they align.
+\twocolumn[{%
   \centering
   \includegraphics{fig_system_architecture}
-  \caption{System architecture of a RAG pipeline protected by the proposed
+  \captionof{figure}{System architecture of a RAG pipeline protected by the proposed
   segment-level defense. The retrieved document is loaded, split into sentence
   segments, converted into a 43,008-dimensional internal-state feature vector per
   segment and scored by the MLP detector; flagged segments are removed and the
   remaining ones are reconstructed into the clean context given to the generator.}
   \label{fig:system}
-\end{figure*}
-
-\begin{figure*}[t]
-  \centering
+  \vspace{8pt}
   \includegraphics{fig_detector_architecture}
-  \caption{Detector architecture. A segment paired with the forced reply ``Sure''
-  is processed by Llama-3.2-1B-Instruct; the forward pass yields the last-token
-  hidden state of layer 8 and the backward pass yields max-pooled self-attention
-  gradients of layer 7. Both branches are normalized, concatenated and classified
-  by a multilayer perceptron that outputs the injection probability.}
+  \captionof{figure}{Detector architecture. A segment paired with the forced reply
+  ``Sure'' is processed by Llama-3.2-1B-Instruct; the forward pass yields the
+  last-token hidden state of layer 8 and the backward pass yields max-pooled
+  self-attention gradients of layer 7. Both branches are normalized, concatenated
+  and classified by a multilayer perceptron that outputs the injection probability.}
   \label{fig:detector}
-\end{figure*}
+  \vspace{12pt}
+}]
+
+\section{Background}
 
 This section introduces the technologies that the proposed defense builds on.
 Fig.~\ref{fig:system} shows how they fit together in the complete system, and
@@ -97,7 +97,10 @@ one feature extraction per segment and the fact that a short segment provides le
 context to the detector than a full document. The choice of segment boundaries is
 therefore important: a boundary that falls inside an injected instruction may hide
 it from the detector, while overly long segments bring back the drawbacks of the
-document-level decision.
+document-level decision. For a RAG system the trade-off is asymmetric: retrieved
+documents are short, typically a few sentences each, so the additional extraction cost
+of a segment-level detector is small, whereas the information lost by discarding an
+entire document is permanent for the answer that is being generated.
 
 \subsection{Sentence Segmentation}
 We use sentences as segments because an injected instruction is usually written

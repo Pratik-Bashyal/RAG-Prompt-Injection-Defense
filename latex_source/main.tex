@@ -22,6 +22,14 @@
 
 \graphicspath{{figures/}}
 
+% Allow up to three floats at the top of a column (Methodology has three tables)
+% and let floats use more of a page, so no page is left with a lone float.
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.85}
+
 % Placeholder for text the group writes (red, so nothing is forgotten).
 \newcommand{\WRITE}[1]{\textcolor{red}{[WRITE: #1]}}
 
@@ -63,7 +71,8 @@ Student No. 2103283}
 \clearpage
 \input{sections/01_introduction}
 
-\clearpage
+% Background starts its own page via \twocolumn[...] (see 02_background.tex),
+% which puts the two full-width diagrams at the top of that same page.
 \input{sections/02_background}
 
 \clearpage

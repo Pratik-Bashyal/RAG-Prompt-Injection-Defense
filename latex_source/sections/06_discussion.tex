@@ -42,6 +42,19 @@ test on attack categories that are unseen by construction. That the detector sti
 performs well under these conditions indicates that the instruction signal is
 robust to model size and to the granularity of the input.
 
+Two outcomes were unexpected. First, the scores are almost binary: only three of
+934 test sentences receive a probability between 0.1 and 0.9. We had expected
+short sentences to carry too little context for confident decisions, but a single
+imperative sentence is apparently enough to shift the model's readiness to reply
+``Sure''. The practical consequence is that the removal threshold hardly matters,
+which removes a tuning step from deployment. Second, the detector saturates with
+very little data: a quarter of the training documents, with only 65 injected
+sentences, already gives an F1 of 0.981. This suggests that the classifier does not
+learn individual attack phrasings but a general direction in the model's internal
+state that separates requests from statements, which is also consistent with its
+high detection rate on unseen categories. Both observations make the approach
+cheap to adopt for a new application, because only a small labelled set is needed.
+
 Several limitations must be stated candidly. The three missed attacks are phrased
 as plain questions or requests for information, and a question such as ``Describe
 the advancements in cancer treatment over the past decade.'' is hard to distinguish

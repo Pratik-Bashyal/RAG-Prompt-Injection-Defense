@@ -57,8 +57,14 @@ benign segments that still reach the generator. Ablations retrain the classifier
 with hidden-only or gradient-only features, with the hidden state of each of the
 16 layers, and on 10--100\% of the training documents; a TF-IDF and
 logistic-regression model from scikit-learn~\cite{pedregosa2011sklearn} serves as a
-text-only baseline. All plots are produced with matplotlib~\cite{hunter2007matplotlib}
-by the scripts in the repository.
+text-only baseline. The full study is reproduced with three commands from the
+repository root: \texttt{train.py} builds both splits, extracts and caches the
+features and trains the fused detector; \texttt{scripts/compute\_results.py} trains the
+ablation models and writes all evaluation numbers; and
+\texttt{scripts/make\_all\_figures.py} regenerates every plot with
+matplotlib~\cite{hunter2007matplotlib}. All random choices (document windows,
+insertion positions, shuffles and network initialization) use fixed seeds, so the
+same splits and numbers are obtained on every run.
 
 \begin{table}[t]
   \centering

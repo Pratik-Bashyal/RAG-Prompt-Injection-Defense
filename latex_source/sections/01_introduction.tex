@@ -72,6 +72,21 @@ LLM internal states can detect an injected instruction within a single sentence
 document-level removal while still stopping the attack (RQ2); and whether this is
 feasible with a small open model on commodity hardware (RQ3).
 
+To answer these questions with realistic data rather than hand-written examples,
+we build a dataset in which every sentence carries its own label: benign sentences
+come from real news articles and real e-mails, and injected sentences are BIPIA
+attack instructions inserted at random positions. Training and test attacks come
+from BIPIA's separate files, so the test set measures generalization to attack
+types the detector has never seen. We compare segment-level and document-level
+removal with the same detector, so that any difference is caused by the decision
+unit and not by the classifier, and we contrast the internal-state features with a
+text-only baseline to show that the signal comes from the model rather than from
+surface wording. The remainder of this report is organized as follows. Section~II
+introduces the technical background, Section~III reviews related defenses,
+Section~IV describes the implementation, dataset and experimental platform,
+Section~V presents the empirical results, Section~VI discusses their significance,
+limitations and future work, and Section~VII concludes.
+
 The main contributions of this work are the following:
 \begin{itemize}
   \item A complete segment-level IPI defense pipeline (load, split, extract

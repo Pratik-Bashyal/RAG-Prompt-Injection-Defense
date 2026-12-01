@@ -6,24 +6,6 @@ We group prior defenses against prompt injection by the approach they take.
 Table~\ref{tab:related} summarizes the closest works by the unit on which they
 decide and the signal they use.
 
-\begin{table}[t]
-  \centering
-  \caption{Closest related defenses, the unit on which they decide, the signal
-  they use and their main limitation.}
-  \label{tab:related}
-  \begin{tabular}{@{}p{2.0cm}p{1.25cm}p{1.95cm}p{1.75cm}@{}}
-    \toprule
-    Approach & Unit & Signal & Limitation \\
-    \midrule
-    Spotlighting~\cite{hines2024spotlighting}, StruQ~\cite{chen2024struq} & Prompt & Prompt marking / fine-tuning & Residual attacks; needs weights (StruQ) \\
-    TaskTracker~\cite{abdelnabi2024tasktracker} & Document & Activation drift & Large training set \\
-    InstructDetector~\cite{wen2025instruct} & Document & Hidden state + gradients & Discards whole document \\
-    Chen et al.~\cite{chen2025detected} & Segment & Fine-tuned DeBERTa & Over-defense \\
-    This work & Segment & Hidden state + gradients & 1B model \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
 \subsection{Prevention-Based Defenses}
 Prevention-based defenses try to stop the model from treating external text as
 instructions in the first place. Black-box variants only change the prompt.
@@ -68,6 +50,24 @@ here. Its two limitations are that the decision covers the whole document, so a
 single injected sentence makes all of its content unusable, and that the 8B model
 with 400,000 pooled gradient values per layer needs a data-center GPU. Our work
 keeps its features and classifier but changes the decision unit and the scale.
+
+\begin{table}[t]
+  \centering
+  \caption{Closest related defenses, the unit on which they decide, the signal
+  they use and their main limitation.}
+  \label{tab:related}
+  \begin{tabular}{@{}p{2.0cm}p{1.25cm}p{1.95cm}p{1.75cm}@{}}
+    \toprule
+    Approach & Unit & Signal & Limitation \\
+    \midrule
+    Spotlighting~\cite{hines2024spotlighting}, StruQ~\cite{chen2024struq} & Prompt & Prompt marking / fine-tuning & Residual attacks; needs weights (StruQ) \\
+    TaskTracker~\cite{abdelnabi2024tasktracker} & Document & Activation drift & Large training set \\
+    InstructDetector~\cite{wen2025instruct} & Document & Hidden state + gradients & Discards whole document \\
+    Chen et al.~\cite{chen2025detected} & Segment & Fine-tuned DeBERTa & Over-defense \\
+    This work & Segment & Hidden state + gradients & 1B model \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Segment-Level Removal}
 The closest work to ours in terms of granularity is the study by Chen et
