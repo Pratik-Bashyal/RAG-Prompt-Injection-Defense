@@ -11,15 +11,12 @@ occur in training. Unless stated otherwise, the fused detector with $\tau=0.5$ i
 used.
 
 \subsection{Experimental Data}
-Table~\ref{tab:dataset} summarizes the composition of both splits. The training split
-has 1,879 segments in 300 documents, of which 264 (14.1\%) are injected; the test
-split has 934 segments in 150 documents, of which 130 (13.9\%) are injected and 103
-documents are attacked. Benign test segments come from 587 news sentences and 217
-e-mail sentences. The e-mails are a deliberately hard source of benign text: they
-contain headers, greetings, short imperative lines such as calls to action, and
-signatures, all of which look more like instructions than news prose does.
-Injected segments are shorter than benign ones (12.2 versus 19.8 words on average
-in the test split), so the detector cannot rely on length alone to separate them.
+Table~\ref{tab:dataset} summarizes both splits; the test split has 934 segments,
+130 of them injected (13.9\%), in 150 documents of which 103 are attacked. The 217
+benign e-mail sentences are a deliberately hard source of benign text, because
+headers, greetings and calls to action look more like instructions than news prose
+does. Injected segments are also shorter than benign ones (12.2 versus 19.8 words),
+so length alone cannot separate them.
 
 \subsection{Segment-Level Detection}
 The confusion matrix in Fig.~\ref{fig:confusion} shows that the detector makes only
@@ -49,7 +46,7 @@ imperative without any context, which is the benign text closest to an instructi
 
 \begin{figure}[t]
   \centering
-  \includegraphics{fig_confusion}
+  \includegraphics[width=\columnwidth]{fig_confusion}
   \caption{Confusion matrix of the fused detector on the 934 test segments at
   threshold $\tau=0.5$.}
   \label{fig:confusion}
@@ -57,7 +54,7 @@ imperative without any context, which is the benign text closest to an instructi
 
 \begin{figure}[t]
   \centering
-  \includegraphics{fig_score_distribution}
+  \includegraphics[width=\columnwidth]{fig_score_distribution}
   \caption{Distribution of the predicted injection probability for benign and
   injected test segments; the count axis is logarithmic and the dashed line marks
   $\tau=0.5$.}
@@ -91,7 +88,7 @@ threshold.
 
 \begin{figure}[t]
   \centering
-  \includegraphics{fig_segment_vs_document}
+  \includegraphics[width=\columnwidth]{fig_segment_vs_document}
   \caption{Attacked test documents whose attack is fully removed and benign
   segments kept, for document-level and segment-level removal with the same
   detector.}
@@ -100,7 +97,7 @@ threshold.
 
 \begin{figure}[t]
   \centering
-  \includegraphics{fig_threshold_sweep}
+  \includegraphics[width=\columnwidth]{fig_threshold_sweep}
   \caption{Effect of the removal threshold $\tau$ on fully removed attacks and
   kept benign segments for both removal strategies; the dotted line marks
   $\tau=0.5$.}
@@ -133,7 +130,7 @@ instruction detection~\cite{wen2025instruct}.
 
 \begin{figure}[t]
   \centering
-  \includegraphics{fig_feature_ablation}
+  \includegraphics[width=\columnwidth]{fig_feature_ablation}
   \caption{Precision, recall and F1 of the injected class for the text-only
   TF-IDF baseline and the hidden-state, gradient and fused detectors.}
   \label{fig:ablation}
@@ -141,7 +138,7 @@ instruction detection~\cite{wen2025instruct}.
 
 \begin{figure}[t]
   \centering
-  \includegraphics{fig_roc}
+  \includegraphics[width=\columnwidth]{fig_roc}
   \caption{ROC curves of the four detectors on the test split with a
   logarithmic false-positive-rate axis.}
   \label{fig:roc}
@@ -149,7 +146,7 @@ instruction detection~\cite{wen2025instruct}.
 
 \begin{figure}[t]
   \centering
-  \includegraphics{fig_layer_sweep}
+  \includegraphics[width=\columnwidth]{fig_layer_sweep}
   \caption{F1 of a hidden-state-only detector as a function of the
   Llama-3.2-1B layer from which the hidden state is read; the dashed line marks
   the layer used by the fused detector.}
@@ -176,7 +173,7 @@ within the variation expected from a single training run.
 
 \begin{figure}[t]
   \centering
-  \includegraphics{fig_unseen_categories}
+  \includegraphics[width=\columnwidth]{fig_unseen_categories}
   \caption{Detection rate of the fused detector for each BIPIA test category; the
   lighter bar (Language Translation) is the only category that also occurs in
   training.}
