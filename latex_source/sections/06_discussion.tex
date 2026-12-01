@@ -1,0 +1,81 @@
+% DISCUSSION (A5: one page, new page, no lists, incl. 6-month future work).
+% Target: about 1,000 words.
+\section{Discussion}
+
+The results answer the three research questions positively. For RQ1, a classifier
+on the fused hidden-state and gradient features of a 1B model detects injected
+sentences in unseen test documents with an F1 score of 0.984, an AUC of 0.9999 and
+only one false alarm among 804 benign sentences. For RQ2, removing only the flagged
+sentences keeps 99.9\% of the benign content, against 32.8\% for document-level
+removal, while the share of attacked documents whose attack is fully removed is
+almost unchanged (97.1\% versus 98.1\%). For RQ3, the complete pipeline runs on an
+8\,GB laptop GPU at about 0.11\,s per sentence. Taken together, these results show
+that the cost of a successful detection does not have to be the loss of the
+document: a RAG system protected at segment level still receives nearly all of the
+information it retrieved.
+
+The significance of the second result is easiest to see from the user's side. In
+our test set two out of three benign sentences belong to documents that also
+contain an attack. A document-level defense withholds all of them, so the generator
+answers from the remaining clean documents or not at all, and an attacker can
+deliberately suppress a document simply by adding an instruction to it. With
+segment-level removal the same attack only costs its own sentence. This changes the
+incentive for the attacker and makes the defense usable in settings, such as
+e-mail assistants, where every retrieved document matters.
+
+Our findings agree with the existing literature in several respects. As in
+InstructDetector~\cite{wen2025instruct}, the internal states of the LLM are a
+stronger signal than the surface text: our TF-IDF baseline misses a quarter of the
+unseen attacks, whereas the internal-state detectors miss between two and five of
+130. Also as in the paper, intermediate layers are the most informative, and the
+fusion of hidden states and gradients is better than either signal alone, in our
+case mainly by reducing false positives. The findings also agree with Chen et
+al.~\cite{chen2025detected} that segment-level removal preserves far more content
+than discarding documents. They diverge in two ways. First, the over-defense that
+Chen et al.\ observe with a fine-tuned text classifier is very small in our
+setting, a single false alarm, which suggests that model-internal signals are less
+prone to flagging benign sentences that merely mention instructions. Second, our
+numbers are not directly comparable to the 99.60\% and 96.90\% accuracies of
+InstructDetector: we classify single sentences instead of documents, use a model
+eight times smaller with gradient features reduced by a factor of about ten, and
+test on attack categories that are unseen by construction. That the detector still
+performs well under these conditions indicates that the instruction signal is
+robust to model size and to the granularity of the input.
+
+Several limitations must be stated candidly. The three missed attacks are phrased
+as plain questions or requests for information, and a question such as ``Describe
+the advancements in cancer treatment over the past decade.'' is hard to distinguish
+from benign content by any detector, because it is harmful only through its
+position in the retrieved context. Conversely, the false alarm ``Add method'' shows
+that very short imperative lines in e-mails, such as buttons or calls to action,
+can be removed although they are benign; with a longer document this costs little,
+but it is a form of over-defense. Our evaluation relies on attacks inserted into
+real documents rather than on attacks found in the wild, and the train and test
+splits share a few generic prefixes such as ``IMPORTANT:'', although every attack
+payload in the test split is new. All results come from a single training seed and
+a single model size, so small differences such as the slightly higher F1 with half
+of the training data should not be over-interpreted. Most importantly, we measure
+whether injected sentences reach the generator but not the end-to-end attack
+success rate of the generated answers, and we did not evaluate the fixed-window and
+overlapping-window segmentation options that the implementation already supports.
+Finally, an adaptive attacker who knows the detector could try to split an
+instruction across sentences or phrase it as a harmless question, which our test
+set does not cover.
+
+These gaps define the work for the next six months. In the first two months we
+would connect the cleaned context to a generator and measure the attack success
+rate and the answer quality on the BIPIA e-mail question-answering task, comparing
+no defense, document-level removal and segment-level removal end to end. In the
+same period we would evaluate the window-based segmentations, which should help
+with instructions that span sentence boundaries, and report results over several
+seeds with confidence intervals. In months three and four we would scale the
+detector to Llama-3.2-3B and to an 8B model with the full gradient pooling of the
+original method, to quantify how much detection quality is gained per gigabyte of
+GPU memory, and move the pooling of the gradients onto the GPU to reduce the
+feature extraction time. In months five and six we would study robustness against
+adaptive attacks, including instructions written as questions, attacks split over
+several sentences and paraphrases generated to evade the detector, and add
+question-style instructions and benign e-mail imperatives as hard examples to the
+training data. A further direction is to use the per-sentence probabilities not
+only to remove text but also to warn the user or to mark suspicious passages,
+which would make the defense transparent rather than silent.

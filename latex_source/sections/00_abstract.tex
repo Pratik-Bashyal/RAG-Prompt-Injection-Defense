@@ -1,0 +1,25 @@
+% ABSTRACT (A5: no section number, two paragraphs, half a column, no citations,
+% 1-2 quantitative numbers). Target length: about 230 words.
+\begin{abstract}
+Retrieval-augmented generation (RAG) lets a large language model (LLM) answer
+questions from documents that it retrieves at run time, such as web pages and
+e-mails. The same design exposes the model to indirect prompt injection: an
+attacker hides an instruction inside a retrievable document, and the model follows
+it as if it came from the user. Recent work shows that such instructions can be
+detected from the internal states of the LLM itself, namely its hidden states and
+the gradients produced when it is asked to comply. These detectors, however, make
+one decision for the whole document, so a single injected sentence causes the
+entire document, including all of its useful content, to be discarded before the
+answer is generated.
+
+We propose a segment-level defense that splits every retrieved document into
+sentences, scores each sentence with a detector that fuses the last-token hidden
+state and pooled self-attention gradients of Llama-3.2-1B-Instruct, removes only
+the sentences flagged as injected, and rebuilds a clean context for the generator.
+The detector runs on a single 8\,GB laptop GPU. On a held-out test set built from
+real news articles, real e-mails and attack categories never seen in training, it
+reaches an F1 score of 0.984 for injected sentences. Compared with document-level
+removal using the same detector, it keeps 99.9\% instead of 32.8\% of the benign
+sentences while still fully removing the attack from 97.1\% of the attacked
+documents.
+\end{abstract}

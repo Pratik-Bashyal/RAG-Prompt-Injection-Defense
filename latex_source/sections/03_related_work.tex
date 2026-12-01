@@ -1,0 +1,94 @@
+% RELATED WORK (A5: one page, new page, several subsections, no figures, no lists).
+% Target: about 850 words + Table I.
+\section{Related Work}
+
+We group prior defenses against prompt injection by the approach they take.
+Table~\ref{tab:related} summarizes the closest works by the unit on which they
+decide and the signal they use.
+
+\begin{table}[t]
+  \centering
+  \caption{Closest related defenses, the unit on which they decide, the signal
+  they use and their main limitation.}
+  \label{tab:related}
+  \begin{tabular}{@{}p{2.0cm}p{1.25cm}p{1.95cm}p{1.75cm}@{}}
+    \toprule
+    Approach & Unit & Signal & Limitation \\
+    \midrule
+    Spotlighting~\cite{hines2024spotlighting}, StruQ~\cite{chen2024struq} & Prompt & Prompt marking / fine-tuning & Residual attacks; needs weights (StruQ) \\
+    TaskTracker~\cite{abdelnabi2024tasktracker} & Document & Activation drift & Large training set \\
+    InstructDetector~\cite{wen2025instruct} & Document & Hidden state + gradients & Discards whole document \\
+    Chen et al.~\cite{chen2025detected} & Segment & Fine-tuned DeBERTa & Over-defense \\
+    This work & Segment & Hidden state + gradients & 1B model \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Prevention-Based Defenses}
+Prevention-based defenses try to stop the model from treating external text as
+instructions in the first place. Black-box variants only change the prompt.
+Spotlighting~\cite{hines2024spotlighting} transforms the retrieved content so that
+its provenance stays visible to the model, by surrounding it with delimiters,
+interleaving it with special marker tokens or encoding it, and instructs the model
+never to follow instructions inside the marked region. Its strength is that it
+works with any hosted model and requires no training. Its limitation is that the
+model is still free to ignore the convention; InstructDetector reports that
+prompt-engineering defenses of this kind leave a substantial residual attack
+success rate on the evaluated models~\cite{wen2025instruct}. White-box variants
+change the model. StruQ~\cite{chen2024struq} separates the prompt and the data
+into distinct channels with reserved delimiter tokens and fine-tunes the model so
+that it only follows instructions from the prompt channel. This gives much
+stronger protection against the attacks it was trained on, but it requires access
+to the model weights, a dedicated training run for every model, and changes to the
+application's prompt format, which rules it out for closed models and makes it
+costly to maintain.
+
+\subsection{Detection-Based Defenses}
+Detection-based defenses leave the generator unchanged and inspect the external
+content before it is used. The simplest form asks an LLM to judge whether a text
+contains an injection; InstructDetector found such zero-shot judges to be close to
+chance on its benchmark~\cite{wen2025instruct}, because the judge itself is exposed
+to the attack it is supposed to detect. TaskTracker~\cite{abdelnabi2024tasktracker}
+looks inside the model: it compares the activations of an LLM before and after it
+reads the external text and trains linear probes to recognize the activation drift
+that occurs when the text changes the model's task. The approach is
+model-internal and does not depend on the wording of an attack, but it requires a
+very large training set of task pairs and judges the external text as a whole.
+GradSafe~\cite{xie2024gradsafe} detects jailbreak prompts from the gradients of
+safety-critical parameters obtained when the prompt is paired with the compliant
+response ``Sure''. It needs no classifier training, but it targets direct
+jailbreaks rather than injected instructions in retrieved data.
+InstructDetector~\cite{wen2025instruct} brings these ideas to IPI. It extracts the
+last-token hidden state and the pooled self-attention gradients of an intermediate
+layer while the external content is paired with a forced reply, fuses both, and
+trains a small classifier. It reaches 99.60\% in-domain and 96.90\% out-of-domain
+accuracy and lowers the attack success rate on BIPIA to 0.12\% with
+Llama-3.1-8B-Instruct, the strongest result among the detection methods discussed
+here. Its two limitations are that the decision covers the whole document, so a
+single injected sentence makes all of its content unusable, and that the 8B model
+with 400,000 pooled gradient values per layer needs a data-center GPU. Our work
+keeps its features and classifier but changes the decision unit and the scale.
+
+\subsection{Segment-Level Removal}
+The closest work to ours in terms of granularity is the study by Chen et
+al.~\cite{chen2025detected}, which asks whether injected instructions can be
+both detected and removed. Their removal method splits a document into segments,
+classifies each segment with a fine-tuned DeBERTa model and rebuilds the document
+from the segments judged benign. Their findings show that removal is effective at
+stopping attacks while preserving more content than discarding documents, which
+supports the direction we take. At the same time they report over-defense, where
+benign segments are removed, and a sensitivity to the position of the injection
+within the document. Their detector is a separately trained text classifier that
+sees only the words of a segment. In contrast, we score segments with the internal
+states of the LLM itself, which our experiments show to generalize better to
+unseen attack wording than a text-only classifier.
+
+\subsection{Benchmarks}
+The BIPIA benchmark~\cite{yi2025bipia} is the standard testbed for IPI. It covers
+several application tasks, including e-mail, web, table and code question
+answering and summarization, and provides attack instructions in many categories
+with separate training and test files. Earlier demonstrations of indirect
+injection against real applications~\cite{greshake2023} motivated these
+benchmarks. In summary, internal-state detection~\cite{wen2025instruct} and
+segment-level removal~\cite{chen2025detected} have so far been studied
+separately; this work combines them in a single, laptop-scale pipeline.

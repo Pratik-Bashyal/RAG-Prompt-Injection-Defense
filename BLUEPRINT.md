@@ -20,7 +20,14 @@ the **whole document**. We remove **only the poisoned sentence** and keep the re
    User query    │                    RAG PIPELINE                           │
   ───────────▶   │   Retrieve external document (untrusted)                  │
                  └───────────────────────────┬──────────────────────────────┘
-                                             │  raw document
+                                             │  raw file
+                                             ▼
+                 ┌──────────────────────────────────────────────────────────┐
+                 │  STEP 0 — LOAD DOCUMENT          (file_loader.py)          │
+                 │  Read TXT / CSV / JSON / JSONL / PDF / DOCX → plain text   │
+                 │  (CSV: pick article with --row, column with --text-column) │
+                 └───────────────────────────┬──────────────────────────────┘
+                                             │  raw document text
                                              ▼
                  ┌──────────────────────────────────────────────────────────┐
                  │  STEP A — SPLITTING                (segment.py)            │
@@ -60,7 +67,7 @@ the **whole document**. We remove **only the poisoned sentence** and keep the re
                                              │  clean context + query
                                              ▼
                  ┌──────────────────────────────────────────────────────────┐
-                 │  STEP F — GENERATE                                         │
+                 │  STEP F — GENERATE                 (to be implemented)     │
                  │  LLM answers from the cleaned, safe context → Safe answer  │
                  └──────────────────────────────────────────────────────────┘
 ```
@@ -122,6 +129,14 @@ so it fits an 8 GB GPU (resource-aware, matches the project's goal).
    transformers, nltk, scikit-learn, numpy, datasets, accelerate.
 3. Verify GPU: `torch.cuda.is_available()` → True.
 
+### Phase 0b — Loading  (`file_loader.py`)
+- Place input files in `raw_data\`.
+- `load_document(path)` reads TXT, CSV, JSON, JSONL, PDF (pypdf) or DOCX (python-docx)
+  and returns plain text.
+- CSV: `--row N` picks one article (1-based), `--text-column` picks the column
+  (auto-detects `text`, `article`, `content`, ...). JSON/JSONL: `--text-key`.
+- Used by `segment.py --file ...` and `demo.py --file ...`.
+
 ### Phase 1 — Splitting  (`segment.py`)
 4. `sent_tokenize` with NLTK Punkt → list of segments.
 5. Add fixed and overlapping windows for the granularity ablation.
@@ -164,10 +179,12 @@ so it fits an 8 GB GPU (resource-aware, matches the project's goal).
 ## 6. File-to-step map
 | Step | File |
 |------|------|
+| 0 Load document | `file_loader.py` |
 | A Splitting | `segment.py` |
 | B Detection | `features.py` |
 | C Classify  | `detector_model.py` |
 | D Keep/Remove + E Reconstruct + baseline | `pipeline.py` |
+| F Generate answer | to be implemented |
 | Labeled data | `data_build.py` |
 | Train | `train.py` |
 | Demo | `demo.py` |

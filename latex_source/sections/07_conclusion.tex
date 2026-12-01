@@ -1,0 +1,16 @@
+% CONCLUSION (A5: one paragraph, new page).
+\section{Conclusion}
+
+This work showed that indirect prompt injection in RAG systems can be removed at
+the level of single sentences instead of whole documents. By scoring every sentence
+of a retrieved document with the fused hidden-state and attention-gradient features
+of Llama-3.2-1B-Instruct and removing only the flagged sentences, our defense
+detects injected sentences on unseen test data with an F1 score of 0.984, keeps
+99.9\% of the benign content instead of the 32.8\% kept by document-level removal,
+and still fully removes the attack from 97.1\% of the attacked documents. The
+internal-state features clearly outperform a text-only baseline (F1 0.984 versus
+0.852), generalize to 14 attack categories that were never seen in training, and
+the whole pipeline runs on a single 8\,GB laptop GPU. Segment-level removal thus
+turns a successful detection from a loss of information into a targeted
+correction, which makes internal-state defenses practical for everyday RAG
+applications.

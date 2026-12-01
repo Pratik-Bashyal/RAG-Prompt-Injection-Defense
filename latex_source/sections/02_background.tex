@@ -1,0 +1,113 @@
+% BACKGROUND (A5: 1.5 pages, new page, several subsections, >= 2 figures,
+% no lists, architecture diagrams only). Target: about 950 words + 2 figure*.
+% figure* floats go to the top of the next page, so they are defined first.
+\section{Background}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics{fig_system_architecture}
+  \caption{System architecture of a RAG pipeline protected by the proposed
+  segment-level defense. The retrieved document is loaded, split into sentence
+  segments, converted into a 43,008-dimensional internal-state feature vector per
+  segment and scored by the MLP detector; flagged segments are removed and the
+  remaining ones are reconstructed into the clean context given to the generator.}
+  \label{fig:system}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics{fig_detector_architecture}
+  \caption{Detector architecture. A segment paired with the forced reply ``Sure''
+  is processed by Llama-3.2-1B-Instruct; the forward pass yields the last-token
+  hidden state of layer 8 and the backward pass yields max-pooled self-attention
+  gradients of layer 7. Both branches are normalized, concatenated and classified
+  by a multilayer perceptron that outputs the injection probability.}
+  \label{fig:detector}
+\end{figure*}
+
+This section introduces the technologies that the proposed defense builds on.
+Fig.~\ref{fig:system} shows how they fit together in the complete system, and
+Fig.~\ref{fig:detector} shows the detector in detail.
+
+\subsection{Retrieval-Augmented Generation}
+Retrieval-augmented generation combines a parametric language model with a
+non-parametric memory of documents~\cite{lewis2020rag}. For a user query, a
+retriever searches a collection, such as a web index, a mailbox or a company
+knowledge base, and returns the most relevant passages. These passages are
+concatenated with the query into a single prompt, and the generator LLM produces
+the answer conditioned on both. RAG allows a model to use information that was
+not available during training and to cite its sources, and it avoids the cost of
+retraining the model whenever the data change. From a security point of view,
+however, the retrieved passages and the user's request arrive in the same token
+sequence, and the model has no built-in mechanism that marks some tokens as
+trusted instructions and others as untrusted data. In Fig.~\ref{fig:system} this
+boundary is the arrow from the untrusted source through the retriever; the
+defense module studied in this work is inserted exactly on that arrow, between
+retrieval and generation, so that it can be added to an existing RAG system
+without modifying the retriever or the generator.
+
+\subsection{Indirect Prompt Injection}
+In a direct prompt injection the attacker types a malicious instruction into the
+chat interface. In an indirect prompt injection the attacker never interacts with
+the model: the instruction is placed in third-party content that the application
+will retrieve later, for example hidden text on a web page or a sentence inside an
+e-mail~\cite{greshake2023}. Once retrieved, the instruction competes with the
+user's actual request. Attack goals range from harmless-looking format changes,
+such as answering in Base64 or in another language, to advertising, phishing,
+misinformation and data exfiltration. The BIPIA benchmark~\cite{yi2025bipia}
+systematizes these attacks. It provides text and code attack instructions grouped
+into categories, split into separate training and test files whose categories are
+largely disjoint, and context tasks such as e-mail question answering in which the
+attacks can be embedded. We use BIPIA's text attacks and its e-mail contexts in
+our dataset, and the disjoint test categories let us measure how well a detector
+generalizes to attack types it has never seen. A key property of IPI that we
+exploit is that a successful injection must contain an instruction, whereas the
+benign content of most retrieved documents is descriptive or informational.
+
+\subsection{LLM Internal States as Detection Signals}
+A decoder-only transformer such as Llama 3~\cite{grattafiori2024llama3} processes
+its input through a stack of layers, each producing a hidden-state vector for every
+token. The hidden state of the last token at an intermediate layer summarizes how
+the model has interpreted the whole input, and prior work has found that it
+separates instructions from ordinary text~\cite{wen2025instruct}. A second signal
+comes from the backward pass. If the input is paired with a forced compliant reply
+such as ``Sure'' and the language-modeling loss of producing that reply is
+back-propagated, the gradients of the model's weights describe how strongly the
+input pushes the model toward compliance. GradSafe~\cite{xie2024gradsafe} showed
+that such gradients separate unsafe from safe prompts, and
+InstructDetector~\cite{wen2025instruct} uses the gradients of the self-attention
+query, key, value and output projections to detect injected instructions. Since a
+full gradient matrix has millions of entries, it is reduced with adaptive max
+pooling to a fixed size, and the pooled gradients are concatenated with the hidden
+state. A dual-branch multilayer perceptron then classifies the fused vector.
+Fig.~\ref{fig:detector} shows this design as we instantiate it with
+Llama-3.2-1B-Instruct, which has 16 decoder layers and a hidden size of 2,048 and
+runs in bfloat16 on a laptop GPU. The forward pass provides the 2,048-dimensional
+hidden state of layer 8, and the backward pass provides the pooled gradients of
+layer 7 with 40,960 values, giving a 43,008-dimensional feature for each segment.
+
+\subsection{Document and Segment Granularity}
+A detector can make its decision for an entire retrieved document or for each of
+its parts. Document-level detection, as in InstructDetector, needs only one
+forward and backward pass per document, but the consequence of a positive decision
+is that the whole document is withheld from the generator. Segment-level detection
+splits the document into smaller units and decides for each unit separately, so
+that benign units survive even when their neighbors are malicious. The price is
+one feature extraction per segment and the fact that a short segment provides less
+context to the detector than a full document. The choice of segment boundaries is
+therefore important: a boundary that falls inside an injected instruction may hide
+it from the detector, while overly long segments bring back the drawbacks of the
+document-level decision.
+
+\subsection{Sentence Segmentation}
+We use sentences as segments because an injected instruction is usually written
+as one or a few complete sentences. Sentence boundaries are found with the Punkt
+tokenizer of the NLTK toolkit~\cite{bird2009nltk}, an unsupervised model that
+learns which periods end a sentence and which belong to abbreviations; the same
+tool is used by the official InstructDetector code~\cite{wen2025code}. Real
+documents complicate this step. E-mails contain header lines and signatures
+without final punctuation, and news articles contain titles such as ``Sen.''
+that Punkt may treat as sentence ends. Our splitter therefore first cuts the text
+at blank lines, so that headers, signatures and separately placed injections
+become their own segments, and then applies Punkt inside each paragraph with an
+extended list of abbreviations.

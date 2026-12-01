@@ -1,0 +1,89 @@
+% INTRODUCTION (A5: one page, new page, no subsections, citations, contribution
+% bullets at the end). Target length: about 850 words.
+\section{Introduction}
+
+Large language models (LLMs) are increasingly deployed as assistants that read
+external content on behalf of their users. Retrieval-augmented generation (RAG)
+is the most common pattern: a retriever selects documents that are relevant to a
+query, and the generator answers the query with these documents placed in its
+prompt~\cite{lewis2020rag}. RAG keeps answers current and grounded in private or
+domain-specific data without retraining the model, which is why it now sits behind
+search assistants, e-mail summarizers and enterprise question-answering systems.
+The price of this design is that text written by unknown third parties is
+inserted directly into the instruction stream of the model.
+
+Indirect prompt injection (IPI) exploits exactly this channel. Instead of
+attacking the model through the chat window, an adversary plants an instruction in
+content that the system will later retrieve, for example a web page, a shared
+document or an incoming e-mail~\cite{greshake2023}. When the document is
+retrieved, the LLM cannot reliably tell the difference between the data it was
+asked to read and the instructions it was asked to follow, so it may obey the
+planted text: it can change the format or language of its answer, insert
+advertising or misinformation, recommend a malicious link, or leak information
+from the conversation. Greshake et al.~\cite{greshake2023} demonstrated such
+attacks against deployed LLM-integrated applications, and the BIPIA benchmark
+showed that the vulnerability is widespread across LLMs and across tasks such as
+e-mail, table and code question answering~\cite{yi2025bipia}. Because the user
+never sees the injected text, the attack is hard to notice, and its impact grows
+as assistants are given access to more data and more actions. This makes IPI one
+of the most practical security problems of current LLM applications.
+
+Existing defenses fall into two families. Prevention-based defenses change the
+prompt or the model so that external text is treated as data, for example by
+marking it with special delimiters or encodings~\cite{hines2024spotlighting} or by
+fine-tuning the model on structured queries~\cite{chen2024struq}. Prompt-level
+methods are easy to deploy but are not reliable against all attacks, and
+fine-tuning requires access to the model weights and additional training.
+Detection-based defenses instead inspect the external content before it reaches
+the generator. The current state of the art, InstructDetector~\cite{wen2025instruct},
+observes that a successful injection must contain an instruction and that
+instructions change the behavioral state of the LLM. It therefore extracts the
+hidden states and the self-attention gradients of an intermediate layer while the
+model is paired with a forced reply, and trains a classifier on these internal
+signals. With an 8-billion-parameter model it reports 99.60\% in-domain and
+96.90\% out-of-domain detection accuracy and reduces the attack success rate on
+BIPIA to 0.12\%~\cite{wen2025instruct}.
+
+The limitation that motivates our work is the granularity of that decision.
+InstructDetector labels and classifies whole documents: if one sentence is found
+to contain an instruction, the entire document is discarded, together with all
+benign information that the user actually needed. In a RAG system this turns a
+successful detection into a loss of answer quality, and an attacker can even
+exploit it to suppress useful documents. The authors themselves point to
+splitting documents into segments as a natural extension~\cite{wen2025instruct}.
+Chen et al.~\cite{chen2025detected} pursue segment-level removal, but with a
+separately fine-tuned text classifier, and they report over-defense, i.e.,
+benign segments removed as attacks. A second practical limitation is cost: the
+original detector relies on an 8B model and on very large gradient features that
+require a data-center GPU.
+
+In this project we design and evaluate a segment-level defense that combines both
+ideas. Each retrieved document is loaded, split into sentences, and every sentence
+is scored by an InstructDetector-style classifier that fuses the last-token hidden
+state and max-pooled self-attention gradients of Llama-3.2-1B-Instruct. Only
+sentences whose injection probability exceeds a threshold are removed; the
+remaining sentences are joined in their original order and passed to the
+generator. Because the decision is made per sentence, a false alarm costs one
+sentence instead of a document, and a detected attack no longer removes the
+benign content around it. We scale the gradient features down so that the whole
+pipeline runs on an 8\,GB laptop GPU. We study three research questions: whether
+LLM internal states can detect an injected instruction within a single sentence
+(RQ1); whether removing only the flagged sentences keeps more benign content than
+document-level removal while still stopping the attack (RQ2); and whether this is
+feasible with a small open model on commodity hardware (RQ3).
+
+The main contributions of this work are the following:
+\begin{itemize}
+  \item A complete segment-level IPI defense pipeline (load, split, extract
+  internal-state features, classify, remove and reconstruct) built on a
+  laptop-scale open LLM and an 8\,GB GPU.
+  \item A segment-labelled dataset built from real news articles, real e-mails and
+  BIPIA attacks, whose test split contains 14 attack categories that never occur
+  in training.
+  \item An evaluation showing an F1 score of 0.984 on unseen test sentences and
+  99.9\% versus 32.8\% of benign sentences kept compared with document-level
+  removal at nearly the same level of protection.
+  \item Ablations over feature type, hidden layer, removal threshold and
+  training-set size, including a text-only TF-IDF baseline that the internal-state
+  detector outperforms (F1 0.984 versus 0.852).
+\end{itemize}

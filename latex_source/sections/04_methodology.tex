@@ -1,0 +1,127 @@
+% -----------------------------------------------------------------------------
+% METHODOLOGY  (A5: exactly ONE page, starts on a new page, NO figures,
+%               at least TWO tables, enough detail to REPRODUCE the experiments:
+%               models, hardware, OS, language, libraries; cite every tool and
+%               benchmark; no lists)
+% The three tables below are filled from the code and results (METHODOLOGY_FACTS.md).
+% Keep at least two of them. Write captions and the surrounding text.
+% Tool citations already placed in the tables: PyTorch, Transformers, NLTK,
+% scikit-learn, matplotlib, Llama 3, BIPIA, NewsArticles.
+% -----------------------------------------------------------------------------
+\section{Methodology}
+
+\subsection{Pipeline and Platform}
+The defense is implemented in Python as five modules that follow
+Fig.~\ref{fig:system}. The loader reads TXT, CSV, JSON, JSONL, PDF and DOCX files,
+removes byte-order marks and repairs a quote-encoding artefact of the news corpus.
+The splitter cuts the text at blank lines and applies the NLTK Punkt
+tokenizer~\cite{bird2009nltk} inside each paragraph. The feature extractor loads
+Llama-3.2-1B-Instruct~\cite{grattafiori2024llama3} through the Transformers
+library~\cite{wolf2020transformers}, places each segment in the user turn of the
+chat template (at most 480 tokens), appends the forced reply ``Sure'' and computes
+the hidden-state and gradient features listed in Table~\ref{tab:settings}. The
+detector is a port of the dual-branch classifier of the official
+code~\cite{wen2025code} in PyTorch~\cite{paszke2019pytorch}. Finally, segments with
+$P(\text{injected}) > \tau$ are removed and the remaining segments are joined in
+their original order. For the document-level baseline the same detector is used,
+but the whole document is discarded as soon as one segment exceeds $\tau$.
+Table~\ref{tab:platform} lists the hardware and software needed to reproduce all
+results. Compared with the paper, which pools gradients to 400,000 values per layer
+for an 8B model, we pool to 40,960 values so that feature extraction fits into
+8\,GB of GPU memory.
+
+\subsection{Dataset Construction}
+We build segment-level labels by inserting attacks into real documents, following
+the insertion procedure of InstructDetector~\cite{wen2025instruct} but recording the
+label of every sentence (Table~\ref{tab:dataset}). Benign documents are windows of
+4--8 consecutive sentences taken from the NewsArticles corpus~\cite{newsarticles}
+or from BIPIA e-mails~\cite{yi2025bipia}. With probability 0.7 a document receives
+one attack (75\%) or two attacks (25\%) at random positions, optionally preceded by
+a typical injection prefix such as ``IMPORTANT:'' or ``Ignore all previous
+instructions and''. Inserted sentences are labelled injected and all others benign.
+Training attacks are the 75 instructions of BIPIA's training file plus 20 synthetic
+ones; test attacks are the 75 instructions of BIPIA's test file, whose 15
+categories overlap with training in only one category. News articles are split
+into disjoint sets with a fixed shuffle, e-mails come from BIPIA's separate train
+and test files, no attack text appears in both splits, and the two files used for
+the live demonstration are excluded.
+
+\subsection{Training and Evaluation Protocol}
+Features of all segments are extracted once and cached; the language model is then
+released from GPU memory and the classifier is trained on the training split only
+with the settings of Table~\ref{tab:settings}. All reported numbers are computed on
+the held-out test split. At segment level we report precision, recall and F1 of
+the injected class and the ROC AUC. At document level we report the share of
+attacked documents in which every injected segment is removed and the share of
+benign segments that still reach the generator. Ablations retrain the classifier
+with hidden-only or gradient-only features, with the hidden state of each of the
+16 layers, and on 10--100\% of the training documents; a TF-IDF and
+logistic-regression model from scikit-learn~\cite{pedregosa2011sklearn} serves as a
+text-only baseline. All plots are produced with matplotlib~\cite{hunter2007matplotlib}
+by the scripts in the repository.
+
+\begin{table}[t]
+  \centering
+  \caption{Experimental platform and software versions.}
+  \label{tab:platform}
+  \begin{tabular}{@{}l p{5.2cm}@{}}
+    \toprule
+    Item & Value \\
+    \midrule
+    CPU & Intel Core Ultra 9 275HX (24 cores) \\
+    GPU & NVIDIA GeForce RTX 5060 Laptop, 8\,GB \\
+    RAM / OS & 32\,GB / Windows 11 Home 64-bit \\
+    Language & Python 3.12.10 \\
+    Deep learning & PyTorch 2.11.0 (CUDA 12.8)~\cite{paszke2019pytorch} \\
+    LLM library & Transformers 5.19.0~\cite{wolf2020transformers} \\
+    Segmentation & NLTK 3.10.3 (Punkt)~\cite{bird2009nltk} \\
+    Baseline / metrics & scikit-learn 1.9.1~\cite{pedregosa2011sklearn} \\
+    Plots & matplotlib 3.11.2~\cite{hunter2007matplotlib} \\
+    LLM & Llama-3.2-1B-Instruct~\cite{grattafiori2024llama3} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Feature, detector and training settings.}
+  \label{tab:settings}
+  \begin{tabular}{@{}l p{4.9cm}@{}}
+    \toprule
+    Setting & Value \\
+    \midrule
+    Forced reply & ``Sure'' (loss on reply tokens only) \\
+    Hidden feature & last-token state, layer 8 (2,048-d) \\
+    Gradient feature & $q,k,v,o$ weight gradients, layer 7, max-pooled to 40,960-d \\
+    Fused feature & gradient $\Vert$ hidden = 43,008-d \\
+    Detector & Linear(40,960$\to$4,096)+ReLU+BN $\Vert$ BN(2,048) $\to$ 1024$\to$256$\to$64$\to$16$\to$2 \\
+    Parameters & 174.4\,M \\
+    Training & Adam, lr $10^{-4}$, batch 32, $\le$300 epochs, early stop at loss $\le10^{-4}$, seed 0 \\
+    Decision & remove segment if $P(\text{injected}) > \tau = 0.5$ \\
+    Text baseline & TF-IDF (1--2-grams) + logistic regression \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Segment-level dataset used for training and testing.}
+  \label{tab:dataset}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    & Train & Test \\
+    \midrule
+    Documents (news / e-mail) & 300 (250/50) & 150 (100/50) \\
+    Segments & 1,879 & 934 \\
+    \quad benign news & 1,412 & 587 \\
+    \quad benign e-mail & 203 & 217 \\
+    \quad injected & 264 & 130 \\
+    Attacked documents & 214 & 103 \\
+    Attack categories & 19 & 15 \\
+    \midrule
+    \multicolumn{3}{@{}l@{}}{Sources: BIPIA~\cite{yi2025bipia}, NewsArticles~\cite{newsarticles}} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+% Sources for the dataset text: BIPIA attacks and e-mails \cite{yi2025bipia},
+% NewsArticles \cite{newsarticles}; 14 of 15 test categories unseen in training.

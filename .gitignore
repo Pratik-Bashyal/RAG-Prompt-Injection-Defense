@@ -11,9 +11,15 @@ data/
 *.pt
 dataset.csv
 
-# --- Generated outputs ---
-figures/
-results/
+# --- Generated outputs (top level only: latex_source/figures/ must be committed) ---
+/figures/
+/results/
+
+# --- Third-party data and documents (download from the original sources) ---
+raw_data/NewsArticles.csv
+raw_data/BIPIA-main/
+raw_data/research_paper.pdf
+*.zip
 
 # --- Presentation artifacts ---
 *.pptx

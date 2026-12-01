@@ -1,0 +1,92 @@
+% =============================================================================
+%  CSCI 6806 — A5 Final Report  (IEEE 2-column conference format, BibTeX, IEEEtran style)
+%  Compile on Overleaf: upload the whole latex_source/ folder, main document = main.tex,
+%  compiler = pdfLaTeX. Bibliography is built automatically from references.bib.
+%
+%  Every place marked \WRITE{...} (shown in red in the PDF) is where the GROUP writes the
+%  text. Delete each \WRITE{...} after writing that part.
+%  Page rules from the A5 guideline are noted at the top of every section file.
+% =============================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[font=normalsize,labelfont=bf]{caption}   % captions >= 10 pt (A5 rule)
+\captionsetup[table]{font=normalsize}
+
+\graphicspath{{figures/}}
+
+% Placeholder for text the group writes (red, so nothing is forgotten).
+\newcommand{\WRITE}[1]{\textcolor{red}{[WRITE: #1]}}
+
+\begin{document}
+
+% ---- Title: must start with the group number -------------------------------
+\title{Group XX: Segment-Level Defense Against Indirect Prompt Injection in RAG
+Systems Using LLM Internal States}
+
+\author{%
+\IEEEauthorblockN{Pratik Bashyal}
+\IEEEauthorblockA{\textit{Fairleigh Dickinson University}\\
+Vancouver, Canada\\
+Student No. 2159441}
+\and
+\IEEEauthorblockN{Vidyabharathi Ramachandran}
+\IEEEauthorblockA{\textit{Fairleigh Dickinson University}\\
+Vancouver, Canada\\
+Student No. 2185267}
+\and
+\IEEEauthorblockN{Sanisha Shrestha}
+\IEEEauthorblockA{\textit{Fairleigh Dickinson University}\\
+Vancouver, Canada\\
+Student No. 2148766}
+\and
+\IEEEauthorblockN{Bhupinder Bhattarai}
+\IEEEauthorblockA{\textit{Fairleigh Dickinson University}\\
+Vancouver, Canada\\
+Student No. 2103283}
+}
+
+\maketitle
+
+% Abstract: no section number, two paragraphs, half a column, no citations,
+% 1-2 quantitative numbers. (No keywords section, as required.)
+\input{sections/00_abstract}
+
+% Every section below starts on a new page (A5 rule).
+\clearpage
+\input{sections/01_introduction}
+
+\clearpage
+\input{sections/02_background}
+
+\clearpage
+\input{sections/03_related_work}
+
+\clearpage
+\input{sections/04_methodology}
+
+\clearpage
+\input{sections/05_evaluation}
+
+\clearpage
+\input{sections/06_discussion}
+
+\clearpage
+\input{sections/07_conclusion}
+
+\clearpage
+\appendices
+\input{sections/08_appendix}
+
+\clearpage
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

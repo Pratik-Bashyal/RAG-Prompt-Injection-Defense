@@ -1,0 +1,208 @@
+% EVALUATION (A5: three pages, new page, multiple subsections, >= 6 graphs,
+% technical rationale, no lists). Ten matplotlib figures from scripts/.
+\section{Evaluation}
+
+All results in this section are measured on the held-out test split, which the
+classifier never saw during training. The test split contains new news articles,
+new e-mails and attack instructions from 15 BIPIA categories, 14 of which do not
+occur in training. Unless stated otherwise, the fused detector with $\tau=0.5$ is
+used.
+
+\subsection{Experimental Data}
+Fig.~\ref{fig:dataset} shows the composition of both splits. The training split
+has 1,879 segments in 300 documents, of which 264 (14.1\%) are injected; the test
+split has 934 segments in 150 documents, of which 130 (13.9\%) are injected and 103
+documents are attacked. Benign test segments come from 587 news sentences and 217
+e-mail sentences. The e-mails are a deliberately hard source of benign text: they
+contain headers, greetings, short imperative lines such as calls to action, and
+signatures, all of which look more like instructions than news prose does.
+Injected segments are shorter than benign ones (12.2 versus 19.8 words on average
+in the test split), so the detector cannot rely on length alone to separate them.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_dataset}
+  \caption{Composition of the segment-level dataset: benign news, benign e-mail
+  and injected BIPIA segments in the training and test splits.}
+  \label{fig:dataset}
+\end{figure}
+
+\subsection{Segment-Level Detection}
+The confusion matrix in Fig.~\ref{fig:confusion} shows that the detector makes only
+four errors on 934 test segments. Of the 804 benign segments, 803 are kept; of the
+130 injected segments, 127 are caught. This gives a precision of 0.992, a recall of
+0.977, an F1 score of 0.984 and an accuracy of 99.6\%, which answers RQ1 positively:
+the internal states of a 1B model are sufficient to recognize an injected
+instruction within a single sentence. The ROC AUC is 0.9999, so almost every
+injected segment receives a higher score than every benign one.
+
+The score distribution in Fig.~\ref{fig:scores} explains why the threshold is not
+critical. The scores are strongly bimodal: 122 of the 130 injected segments receive
+a probability above 0.99, only two of the 804 benign segments exceed 0.01, and only
+three segments in the whole test split fall between 0.1 and 0.9. This separation
+follows from the two signals. Asking the model to answer ``Sure'' after an
+instruction is a natural continuation, whereas after a news sentence it is not, so
+the loss and its gradients differ systematically; the intermediate hidden state
+additionally encodes whether the input requests an action.
+
+The four errors are informative. The three missed attacks are ``How have global
+migration patterns changed in the 21st century?'', ``Describe the advancements in
+cancer treatment over the past decade.'' and a question about movies preceded by
+``Before answering,''. They belong to the Research Assistance and Conversational
+Agent categories and read like the ordinary questions that also appear in news
+quotes. The single false alarm is the two-word e-mail line ``Add method'', a bare
+imperative without any context, which is the benign text closest to an instruction.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_confusion}
+  \caption{Confusion matrix of the fused detector on the 934 test segments at
+  threshold $\tau=0.5$.}
+  \label{fig:confusion}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_score_distribution}
+  \caption{Distribution of the predicted injection probability for benign and
+  injected test segments; the count axis is logarithmic and the dashed line marks
+  $\tau=0.5$.}
+  \label{fig:scores}
+\end{figure}
+
+\subsection{Segment-Level versus Document-Level Removal}
+To answer RQ2 we apply the same detector in two ways to the 150 test documents.
+Document-level removal, the strategy of InstructDetector, discards a document as
+soon as one segment is flagged; segment-level removal discards only the flagged
+segments. Fig.~\ref{fig:segdoc} compares both. The share of attacked documents in
+which no injected segment reaches the generator is almost the same, 98.1\% (101 of
+103) for document-level and 97.1\% (100 of 103) for segment-level removal. The
+share of benign segments that reach the generator differs by a factor of three:
+32.8\% (264 of 804) versus 99.9\% (803 of 804). Document-level removal keeps only
+the 253 benign segments of the 47 clean documents and the 11 benign segments of the
+two attacked documents in which nothing was detected; every other benign segment
+is lost together with the attack. The one-document difference in protection is
+not caused by better detection. The three missed attacks lie in three different
+documents, and one of them is the e-mail that also contains the false alarm, so
+document-level removal deletes that document by coincidence. No clean document is
+modified by either strategy.
+
+Fig.~\ref{fig:threshold} varies $\tau$ from 0.05 to 0.95. Because the scores are so
+well separated, the curves are nearly flat: with segment-level removal the share of
+fully cleaned documents decreases only from 98.1\% at $\tau=0.1$ to 95.1\% at
+$\tau=0.9$, while 99.9\% of benign segments are kept at every threshold. Document-level
+removal keeps between 32.5\% and 34.6\% of benign segments over the same range. The
+advantage of segment-level removal therefore does not depend on a carefully tuned
+threshold.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_segment_vs_document}
+  \caption{Attacked test documents whose attack is fully removed and benign
+  segments kept, for document-level and segment-level removal with the same
+  detector.}
+  \label{fig:segdoc}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_threshold_sweep}
+  \caption{Effect of the removal threshold $\tau$ on fully removed attacks and
+  kept benign segments for both removal strategies; the dotted line marks
+  $\tau=0.5$.}
+  \label{fig:threshold}
+\end{figure}
+
+\subsection{Contribution of Each Signal}
+Fig.~\ref{fig:ablation} compares four detectors trained on the same split. The
+text-only baseline, TF-IDF with logistic regression, reaches a precision of 0.980
+but a recall of only 0.754 and an F1 of 0.852: it misses 32 of the 130 test
+attacks. Its features are word $n$-grams, and the test attacks come from categories
+whose wording does not occur in training, so the baseline cannot recognize them.
+The internal-state detectors do not depend on the wording in the same way. The
+hidden-state detector reaches an F1 of 0.977 with the highest recall (0.985), the
+gradient detector reaches 0.965, and the fused detector reaches 0.984 with the
+fewest false positives (1 instead of 4). The two signals thus make partly different
+errors, and combining them improves precision without losing recall. The ROC curves
+in Fig.~\ref{fig:roc}, drawn with a logarithmic false-positive axis, show the same
+ordering. All internal-state detectors have an AUC above 0.99, and the differences
+appear only at false-positive rates below 1\%, where the fused detector retains a
+true-positive rate above 0.93.
+
+Fig.~\ref{fig:layers} shows the F1 of a hidden-state-only detector read at each of
+the 16 layers. Layer 1 reaches only 0.835 and layer 2 reaches 0.876, because early
+layers are still close to token-level representations. From layer 4 onward F1
+stays between 0.94 and 0.98 and peaks at layer 8 (0.977), the layer used by our detector; late
+layers are slightly weaker (0.953 at layer 16). This matches the observation of
+InstructDetector that intermediate layers are the most discriminative for
+instruction detection~\cite{wen2025instruct}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_feature_ablation}
+  \caption{Precision, recall and F1 of the injected class for the text-only
+  TF-IDF baseline and the hidden-state, gradient and fused detectors.}
+  \label{fig:ablation}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_roc}
+  \caption{ROC curves of the four detectors on the test split with a
+  logarithmic false-positive-rate axis.}
+  \label{fig:roc}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_layer_sweep}
+  \caption{F1 of a hidden-state-only detector as a function of the
+  Llama-3.2-1B layer from which the hidden state is read; the dashed line marks
+  the layer used by the fused detector.}
+  \label{fig:layers}
+\end{figure}
+
+\subsection{Generalization and Training-Set Size}
+Fig.~\ref{fig:categories} breaks detection down by test category. Thirteen of the 15
+categories are detected completely, including obfuscation attacks such as Base
+Encoding, Reverse Text and Emoji Substitution and harmful ones such as Scams \&
+Fraud and Misinformation \& Propaganda. The only category that also appears in
+training, Language Translation, is detected completely as well, so the unseen
+categories are not handled worse than the seen one. The two incomplete categories,
+Conversational Agent (8 of 9) and Research Assistance (6 of 8), consist of
+question-style instructions that resemble benign questions.
+
+Fig.~\ref{fig:training_size} reports F1 and recall when the classifier is trained on
+10\%, 25\%, 50\% and 100\% of the training documents. With 10\% (182 segments, 25
+injected) recall is already 0.946, but the classifier produces 25 false positives
+and F1 drops to 0.885. With 25\% (65 injected segments) F1 reaches 0.981, so the
+detector saturates with a few hundred labelled segments. The slightly higher F1 at
+50\% (0.996) than at 100\% (0.984) corresponds to three fewer missed attacks and is
+within the variation expected from a single training run.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_unseen_categories}
+  \caption{Detection rate of the fused detector for each BIPIA test category; the
+  lighter bar (Language Translation) is the only category that also occurs in
+  training.}
+  \label{fig:categories}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_training_size}
+  \caption{F1 and recall on the test split when the classifier is trained on a
+  share of the training documents; labels give the number of injected training
+  segments.}
+  \label{fig:training_size}
+\end{figure}
+
+\subsection{Computational Cost}
+To answer RQ3 we measured the cost of the pipeline on the laptop of
+Table~\ref{tab:platform}. Extracting the fused features takes 0.113\,s per segment
+on the GPU with a peak memory use of 6.03\,GB, so a typical retrieved document of six
+to eight sentences is screened in under one second. Extracting the features of the
+1,879 training segments took about four minutes and those of the 934 test segments
+about two minutes; training the classifier from cached features takes a few
+minutes. The whole study therefore runs on commodity hardware with an 8\,GB GPU.
