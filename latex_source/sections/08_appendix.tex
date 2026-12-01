@@ -1,18 +1,15 @@
 % -----------------------------------------------------------------------------
 % APPENDIX A  (A5: on its own page; a screenshot of the latex_source directory in
 %              the group's GitHub repository as a figure; NO text needed)
-% Steps: push latex_source/ to GitHub -> open it in the browser -> take a
-% screenshot -> save it as figures/github_latex_source.png -> delete the \fbox
-% placeholder below and uncomment the \includegraphics line.
+% main.tex switches this page to one column so the screenshot is full width.
 % -----------------------------------------------------------------------------
 \section{GitHub Repository}
 \label{app:github}
 
 \begin{figure}[h]
   \centering
-  % \includegraphics[width=\columnwidth]{github_latex_source.png}
-  \fbox{\parbox[c][4cm][c]{0.9\columnwidth}{\centering
-    \WRITE{Replace with the screenshot of latex\_source/ on GitHub.}}}
-  \caption{\WRITE{Caption for the GitHub screenshot.}}
+  \includegraphics[width=\textwidth]{github_latex_source.png}
+  \caption{The \texttt{latex\_source} directory in the project's GitHub repository
+  (github.com/Pratik-Bashyal/RAG-Prompt-Injection-Defense).}
   \label{fig:github}
 \end{figure}
